@@ -31,7 +31,7 @@ jobs:
         fi
 
         # Get commit messages
-        COMMITS=$(git log --pretty=format:"%h %s" $BASE_SHA..$HEAD_SHA)
+        COMMITS=$(git log --no-merges --pretty=format:"%h %s" $BASE_SHA..$HEAD_SHA)
 
         echo "Validating commit messages:"
         echo "$COMMITS"
