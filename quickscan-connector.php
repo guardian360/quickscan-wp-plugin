@@ -3,7 +3,7 @@
  * Plugin Name: Quickscan Connector
  * Plugin URI: https://github.com/guardian360/quickscan-wp-plugin
  * Description: WordPress plugin to connect and interact with the Quickscan API for security scanning
- * Version: 1.0.0
+ * Version: 1.0.2
  * Author: Guardian360
  * Author URI: https://guardian360.eu/quickscan
  * License: GPL v2 or later
@@ -33,7 +33,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('QUICKSCAN_VERSION', '1.0.1');
+define('QUICKSCAN_VERSION', '1.0.2');
 define('QUICKSCAN_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('QUICKSCAN_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('QUICKSCAN_PLUGIN_BASENAME', plugin_basename(__FILE__));
