@@ -3,7 +3,7 @@
  * Plugin Name: Quickscan Connector
  * Plugin URI: https://github.com/guardian360/quickscan-wp-plugin
  * Description: WordPress plugin to connect and interact with the Quickscan API for security scanning
- * Version: 1.0.2
+ * Version: 1.0.3
  * Author: Guardian360
  * Author URI: https://guardian360.eu/quickscan
  * License: GPL v2 or later
@@ -33,7 +33,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('QUICKSCAN_VERSION', '1.0.2');
+define('QUICKSCAN_VERSION', '1.0.3');
 define('QUICKSCAN_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('QUICKSCAN_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('QUICKSCAN_PLUGIN_BASENAME', plugin_basename(__FILE__));
@@ -109,9 +109,6 @@ class QuickscanConnector {
         add_action('admin_init', [$this, 'register_settings']);
         add_action('admin_enqueue_scripts', [$this, 'enqueue_admin_assets']);
         
-        // API hooks
-        add_action('rest_api_init', [$this, 'register_rest_routes']);
-        
         // Shortcode for frontend display
         add_shortcode('quickscan', [$this, 'render_quickscan_shortcode']);
         
@@ -180,11 +177,9 @@ class QuickscanConnector {
         // Use v1 API for authenticated Pro users, v2 for free users
         if (!empty($this->user_email) && !empty($this->user_password)) {
             $this->api_base_url = 'https://quickscan.guardian360.nl/api/v1';
-            error_log("Quickscan: Using v1 API for authenticated user: " . substr($this->user_email, 0, 5) . "***");
         } else {
             // Free version uses v2 API (no authentication required)
             $this->api_base_url = 'https://quickscan.guardian360.nl/api/v2';
-            error_log("Quickscan: Using v2 API for non-authenticated access");
         }
     }
 
@@ -203,8 +198,6 @@ class QuickscanConnector {
                 $this->user_email = $admin_email;
                 $this->user_password = $this->decrypt_password($admin_password);
                 $this->api_token = get_transient('quickscan_api_token_' . $admin_user->ID);
-
-                error_log("Quickscan: Frontend using admin credentials: " . substr($admin_email, 0, 5) . "*** (User ID: {$admin_user->ID})");
                 break;
             }
         }
@@ -235,7 +228,7 @@ class QuickscanConnector {
         // Tables not needed - using Quickscan API storage
         
         // Set default options
-        add_option('quickscan_enable_logging', true);
+        add_option('quickscan_enable_logging', false);
         add_option('quickscan_show_signature', true);
         add_option('quickscan_signature_style', 'logo');
         add_option('quickscan_signature_text', 'Powered by Guardian360'); // Use literal string during activation
@@ -385,25 +378,6 @@ class QuickscanConnector {
     }
     
     /**
-     * Register REST API routes
-     */
-    public function register_rest_routes() {
-        register_rest_route('quickscan/v1', '/scan', [
-            'methods' => 'POST',
-            'callback' => [$this, 'rest_start_scan'],
-            'permission_callback' => function() {
-                return current_user_can('manage_options');
-            }
-        ]);
-        
-        register_rest_route('quickscan/v1', '/scan/(?P<id>[a-zA-Z0-9-]+)', [
-            'methods' => 'GET',
-            'callback' => [$this, 'rest_get_scan_status'],
-            'permission_callback' => '__return_true'
-        ]);
-    }
-    
-    /**
      * Render dashboard page
      */
     public function render_dashboard_page() {
@@ -453,17 +427,14 @@ class QuickscanConnector {
      * AJAX handler for starting scan
      */
     public function ajax_start_scan() {
-        // Log received data for debugging (only in debug mode)
-        if (defined('WP_DEBUG') && WP_DEBUG) {
-            error_log('Quickscan AJAX received: ' . print_r($_POST, true));
-        }
-        
         // Verify nonce
         if (!wp_verify_nonce($_POST['nonce'] ?? '', 'quickscan_nonce')) {
             wp_send_json_error('Security check failed');
             return;
         }
         
+        $this->enforce_rate_limit('scan', 20, 10 * MINUTE_IN_SECONDS);
+
         $url = sanitize_text_field($_POST['url'] ?? '');
         $is_frontend = sanitize_text_field($_POST['is_frontend'] ?? 'false') === 'true';
         
@@ -522,6 +493,8 @@ class QuickscanConnector {
             wp_send_json_error('Please solve the math problem correctly to verify you are human.');
             return;
         }
+
+        $this->enforce_rate_limit('report', 5, HOUR_IN_SECONDS);
         
         // Collect and sanitize form data
         $email_data = [
@@ -612,47 +585,13 @@ class QuickscanConnector {
             return;
         }
 
-        // Check API version and authentication status
-        $is_v2 = strpos($this->api_base_url, '/v2') !== false;
-        $current_user_id = get_current_user_id();
-
-        // Debug authentication status
-        $debug_info = [
-            'api_base_url' => $this->api_base_url,
-            'is_v2' => $is_v2,
-            'user_id' => $current_user_id,
-            'has_user_email' => !empty($this->user_email),
-            'has_user_password' => !empty($this->user_password),
-            'api_token_exists' => !empty($this->api_token),
-            'user_email' => $this->user_email ? substr($this->user_email, 0, 5) . '***' : 'none',
-            'is_user_logged_in' => is_user_logged_in(),
-            'current_user_can_manage' => current_user_can('manage_options'),
-        ];
-
-        $this->log_message('Email report authentication debug', $debug_info);
-
-        if ($is_v2) {
-            $this->log_message('Using v2 API - email reports may have limitations', [
-                'url' => $_POST['url'] ?? '',
-                'note' => 'v2 API has restrictions on contact data storage'
-            ]);
-        } else {
-            $this->log_message('Using v1 API - should support full email functionality', [
-                'url' => $_POST['url'] ?? '',
-                'authenticated' => !empty($this->api_token)
-            ]);
-        }
-
         // ANTI-SPAM VALIDATION - Multiple layers of protection
 
         // 1. Honeypot field check (should be empty - bots fill it)
         $honeypot = sanitize_text_field($_POST['website'] ?? '');
         if (!empty($honeypot)) {
             // Silently reject - don't tell bots they failed
-            $this->log_message('Honeypot triggered - bot detected', [
-                'honeypot_value' => $honeypot,
-                'ip' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
-            ]);
+            $this->log_message('Honeypot triggered - bot detected');
             wp_send_json_error('Please try again.');
             return;
         }
@@ -664,8 +603,7 @@ class QuickscanConnector {
 
         if ($time_diff < 3) {
             $this->log_message('Form submitted too quickly - likely bot', [
-                'time_diff' => $time_diff,
-                'ip' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
+                'time_diff' => $time_diff
             ]);
             wp_send_json_error('Please take your time filling out the form.');
             return;
@@ -674,10 +612,7 @@ class QuickscanConnector {
         // 3. Validate user agent exists (basic bot detection)
         $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? '';
         if (empty($user_agent) || strlen($user_agent) < 10) {
-            $this->log_message('Invalid or missing user agent - likely bot', [
-                'user_agent' => $user_agent,
-                'ip' => $_SERVER['REMOTE_ADDR'] ?? 'unknown'
-            ]);
+            $this->log_message('Invalid or missing user agent - likely bot');
             wp_send_json_error('Invalid request.');
             return;
         }
@@ -691,6 +626,8 @@ class QuickscanConnector {
             return;
         }
 
+        $this->enforce_rate_limit('report', 5, HOUR_IN_SECONDS);
+
         // Collect and sanitize form data
         $url = sanitize_url($_POST['url'] ?? '');
         $email_data = [
@@ -702,9 +639,6 @@ class QuickscanConnector {
             'phone' => sanitize_text_field($_POST['phone'] ?? ''),
             'reminder' => isset($_POST['reminder']) && $_POST['reminder'] === 'true' ? 'true' : 'false',
         ];
-
-        // Add debug logging to see what we're sending
-        $this->log_message('Email form data being sent to API', $email_data);
 
         // Validate required fields
         $required_fields = ['url', 'company', 'firstname', 'surname', 'email'];
@@ -727,15 +661,6 @@ class QuickscanConnector {
             return;
         }
 
-        // Log the email request for compliance tracking
-        $this->log_message('Email report requested', [
-            'url' => $email_data['url'],
-            'email' => $email_data['email'],
-            'company' => $email_data['company'],
-            'ip' => $client_ip,
-            'timestamp' => current_time('mysql')
-        ]);
-
         // Forward request to Quickscan API
         // Add WordPress plugin metadata to the request
         // Note: Captcha validation happens in WordPress only, not sent to API
@@ -749,12 +674,6 @@ class QuickscanConnector {
         // Use correct Quickscan API endpoint for PDF reports
         $result = $this->call_api('POST', 'scan/report', $request_data);
 
-        // Log the full API response for debugging
-        $this->log_message('QuickScan API Response', [
-            'result' => $result,
-            'is_wp_error' => is_wp_error($result)
-        ]);
-
         if (is_wp_error($result)) {
             $this->log_error('Email API error: ' . $result->get_error_message());
             wp_send_json_error('Unable to connect to email service. Please try again later.');
@@ -763,15 +682,11 @@ class QuickscanConnector {
 
         // Check if API returned success response
         if ($result && (isset($result['success']) && $result['success']) || (isset($result['status']) && $result['status'] === 'success') || !isset($result['error'])) {
-            $this->log_message('Email report sent successfully', [
-                'url' => $email_data['url'],
-                'email' => $email_data['email']
-            ]);
+            $this->log_message('Email report sent successfully');
             wp_send_json_success('Your security report has been sent! Please check your email inbox (and spam folder).');
         } else {
-            // Log the actual API response for debugging
             $error_message = isset($result['message']) ? $result['message'] : (isset($result['error']) ? $result['error'] : 'Unknown error');
-            $this->log_error('Email API error response: ' . json_encode($result));
+            $this->log_error('Email API returned an error');
             wp_send_json_error('Service temporarily unavailable: ' . $error_message);
         }
     }
@@ -786,7 +701,7 @@ class QuickscanConnector {
     private function encrypt_password($password) {
         // Derive key from WordPress AUTH_KEY using PBKDF2
         $salt = defined('SECURE_AUTH_KEY') ? SECURE_AUTH_KEY : 'quickscan_secure_salt';
-        $key = hash_pbkdf2('sha256', AUTH_KEY ?: 'fallback_key', $salt, 10000, 32, true);
+        $key = hash_pbkdf2('sha256', defined('AUTH_KEY') && AUTH_KEY ? AUTH_KEY : wp_salt('auth'), $salt, 10000, 32, true);
 
         // Generate cryptographically secure random IV
         $iv = openssl_random_pseudo_bytes(16);
@@ -824,7 +739,7 @@ class QuickscanConnector {
 
         // Derive same key used for encryption
         $salt = defined('SECURE_AUTH_KEY') ? SECURE_AUTH_KEY : 'quickscan_secure_salt';
-        $key = hash_pbkdf2('sha256', AUTH_KEY ?: 'fallback_key', $salt, 10000, 32, true);
+        $key = hash_pbkdf2('sha256', defined('AUTH_KEY') && AUTH_KEY ? AUTH_KEY : wp_salt('auth'), $salt, 10000, 32, true);
 
         // Decrypt and verify authenticity
         $decrypted = openssl_decrypt($encrypted, 'AES-256-GCM', $key, OPENSSL_RAW_DATA, $iv, $tag);
@@ -979,15 +894,6 @@ class QuickscanConnector {
                 // Add remaining data as form fields
                 if (!empty($data)) {
                     $args['body'] = $data;
-
-                    // Debug logging for scan/report endpoint
-                    if ($endpoint === 'scan/report') {
-                        $this->log_message('API call_api() sending to ' . $url, [
-                            'endpoint' => $endpoint,
-                            'body_keys' => array_keys($data),
-                            'body' => $data
-                        ]);
-                    }
                 }
             }
         }
@@ -1040,6 +946,12 @@ class QuickscanConnector {
             return;
         }
         
+        // Check user permissions
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error('Insufficient permissions');
+            return;
+        }
+
         // Test API connection by making a simple request
         $test_result = $this->test_api_connection();
         
@@ -1091,7 +1003,7 @@ class QuickscanConnector {
         }
         
         // Check user permissions
-        if (!current_user_can('manage_options') && !current_user_can('edit_posts')) {
+        if (!current_user_can('manage_options')) {
             wp_send_json_error('Insufficient permissions');
             return;
         }
@@ -1135,7 +1047,7 @@ class QuickscanConnector {
         }
         
         // Check user permissions
-        if (!current_user_can('manage_options') && !current_user_can('edit_posts')) {
+        if (!current_user_can('manage_options')) {
             wp_send_json_error('Insufficient permissions');
             return;
         }
@@ -1576,9 +1488,42 @@ class QuickscanConnector {
     }
 
     /**
+     * Stop the request when a visitor exceeds $max calls per $window seconds
+     *
+     * shortcut: counts per REMOTE_ADDR and is not atomic, so visitors behind one proxy share
+     * a limit; upgrade to limits in the Quickscan API if this proves too coarse.
+     */
+    private function enforce_rate_limit($action, $max, $window) {
+        if (current_user_can('manage_options')) {
+            return;
+        }
+
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+        if (strpos($ip, ':') !== false) {
+            $ip = wp_privacy_anonymize_ip($ip); // One IPv6 visitor controls a whole /64
+        }
+
+        $key = 'quickscan_limit_' . $action . '_' . wp_hash($ip);
+        $hits = get_transient($key);
+        if (!is_array($hits) || $hits['reset'] <= time()) {
+            $hits = ['count' => 0, 'reset' => time() + $window];
+        }
+
+        if ($hits['count'] >= $max) {
+            wp_send_json_error('Too many requests. Please try again later.', 429);
+        }
+
+        $hits['count']++;
+        set_transient($key, $hits, $hits['reset'] - time());
+    }
+
+    /**
      * Generate math captcha for spam prevention
      */
     public function ajax_generate_captcha() {
+        check_ajax_referer('quickscan_nonce', 'nonce');
+        $this->enforce_rate_limit('captcha', 30, 10 * MINUTE_IN_SECONDS);
+
         // Generate simple math problem
         $num1 = rand(1, 10);
         $num2 = rand(1, 10);
@@ -1608,28 +1553,22 @@ class QuickscanConnector {
      * Validate math captcha answer
      */
     private function validate_captcha($captcha_key, $user_answer) {
-        error_log("Quickscan Captcha Debug - Key: $captcha_key, User Answer: $user_answer");
-
-        if (empty($captcha_key) || empty($user_answer)) {
-            error_log("Quickscan Captcha Debug - Empty key or answer");
+        // The key comes from the visitor: never read or delete other transients
+        if (strpos($captcha_key, 'quickscan_captcha_') !== 0 || empty($user_answer)) {
             return false;
         }
 
         $correct_answer = get_transient($captcha_key);
-        error_log("Quickscan Captcha Debug - Correct Answer: $correct_answer");
 
         if ($correct_answer === false) {
             // Transient expired or doesn't exist
-            error_log("Quickscan Captcha Debug - Transient not found or expired");
             return false;
         }
 
         // Delete transient after use (prevent reuse)
         delete_transient($captcha_key);
 
-        $result = intval($user_answer) === intval($correct_answer);
-        error_log("Quickscan Captcha Debug - Result: " . ($result ? 'PASS' : 'FAIL') . " (" . intval($user_answer) . " vs " . intval($correct_answer) . ")");
-        return $result;
+        return intval($user_answer) === intval($correct_answer);
     }
 }
 

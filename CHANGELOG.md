@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.3] - 2026-12-28
+
+### Security
+- stop anonymous requests from deleting unrelated transients through the captcha check
+- remove personal data and captcha answers from logs, and turn logging off for new installs
+- limit scans, captchas and report emails per IP address
+- escape API values and error messages in scan results and admin pages
+- require administrator rights to test the connection and manage credentials
+- derive the credential encryption key from the site salt when AUTH_KEY is empty
+- remove REST routes without a working handler
+
 ## [1.0.2] - 2026-12-28
 
 ### Security

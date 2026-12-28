@@ -4,7 +4,7 @@ Donate link: https://guardian360.eu/quickscan
 Tags: security, scanner, vulnerability, quickscan, website security
 Requires at least: 5.0
 Tested up to: 6.4
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -118,6 +118,15 @@ The scanner appearance can be customized through CSS. The Guardian360 signature 
 
 == Changelog ==
 
+= 1.0.3 =
+* Security: stop anonymous requests from deleting unrelated transients through the captcha check
+* Security: remove personal data and captcha answers from logs, and turn logging off for new installs
+* Security: limit scans, captchas and report emails per IP address
+* Security: escape API values and error messages in scan results and admin pages
+* Security: require administrator rights to test the connection and manage credentials
+* Security: derive the credential encryption key from the site salt when AUTH_KEY is empty
+* Security: remove REST routes without a working handler
+
 = 1.0.2 =
 * Security: escape raw scan results in the admin fallback display
 * Security: escape quotes in shortcode, block and widget settings
@@ -133,6 +142,9 @@ The scanner appearance can be customized through CSS. The Guardian360 signature 
 * Translation ready with .pot file
 
 == Upgrade Notice ==
+
+= 1.0.3 =
+Security release. Please update as soon as possible.
 
 = 1.0.2 =
 Security release. Please update as soon as possible.
