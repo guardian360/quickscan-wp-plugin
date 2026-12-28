@@ -18,14 +18,7 @@ pip install pre-commit
 pre-commit install
 ```
 
-### 2. Automatic PR Creation ✅
-**What happens:** Push to feature branch → Auto-create PR
-- Detects branch patterns (feature/, hotfix/, etc.)
-- Creates descriptive PR with commit history
-- Checks for merge conflicts
-- Adds appropriate labels
-
-### 3. Server-Side Quality Gates ✅
+### 2. Server-Side Quality Gates ✅
 **What happens:** All PRs must pass comprehensive checks
 - WordPress coding standards
 - Static analysis (PHPStan, Psalm)
@@ -33,14 +26,14 @@ pre-commit install
 - WordPress compatibility testing
 - Performance and accessibility validation
 
-### 4. Branch Protection ✅
+### 3. Branch Protection ✅
 **What happens:** Direct pushes to main blocked, PRs required
 - Requires passing status checks
 - Requires code review approval
 - Enforces up-to-date branches
 - Auto-deletes merged branches
 
-### 5. Automatic Release System ✅
+### 4. Automatic Release System ✅
 **What happens:** Merge to main → Automatic release + plugin updates
 - Builds production-ready plugin ZIP
 - Creates GitHub release with proper versioning
@@ -57,7 +50,7 @@ git add .
 git commit -m "Add security scanner UI components"
 # Pre-commit hooks run automatically ✨
 git push origin feature/security-scanner-ui
-# PR created automatically 🎯
+# Then open a PR to main
 ```
 
 ### What Happens Next
