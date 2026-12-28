@@ -1,6 +1,6 @@
 # QuickScan Connector WordPress Plugin - Technical Specification
 
-**Version:** 1.0.2
+**Version:** 1.0.3
 **Author:** Guardian360
 **Last Updated:** 2025-10-02
 
@@ -677,7 +677,6 @@ private $api_token = '';               // Bearer token (v1 API, 1hr expiry)
   - `add_action('admin_menu')` → 4 menu pages
   - `add_action('admin_init')` → Settings API
   - `add_action('admin_enqueue_scripts')` → CSS/JS assets
-- **REST API:** `add_action('rest_api_init')` → 2 endpoints
 - **Shortcodes:** `add_shortcode('quickscan')`
 - **AJAX:** 10 handlers (logged-in + non-logged-in)
 - **Blocks:** `add_action('init', 'register_blocks')`
@@ -1262,6 +1261,9 @@ wp_send_json_success([
 
 **Validation:** `validate_captcha()` (lines 1579-1602)
 ```php
+if (strpos($captcha_key, 'quickscan_captcha_') !== 0 || empty($user_answer)) {
+    return false; // Never touch other transients
+}
 $correct_answer = get_transient($captcha_key);
 delete_transient($captcha_key); // Single use
 
@@ -1279,34 +1281,15 @@ return intval($user_answer) === intval($correct_answer);
 
 ### 5. Rate Limiting
 
-**URL Rate Limit:** 1 scan per URL per day
-```php
-$today_scan_key = 'quickscan_scanned_today_' . md5($url);
-$scanned_today = get_transient($today_scan_key);
+Limits per visitor IP address (IPv6: per /64), enforced by `enforce_rate_limit()`. Administrators are exempt.
 
-if ($scanned_today) {
-    wp_send_json_error('This URL has already been scanned today.');
-    return;
-}
+| Action | Limit |
+|--------|-------|
+| Start scan | 20 per 10 minutes |
+| Generate captcha | 30 per 10 minutes |
+| Request email report | 5 per hour |
 
-// After successful scan
-set_transient($today_scan_key, true, DAY_IN_SECONDS);
-```
-
-**IP Rate Limit:** 5 email requests per hour per IP
-```php
-$client_ip = $_SERVER['REMOTE_ADDR'] ?? '';
-$rate_limit_key = 'quickscan_email_rate_' . md5($client_ip);
-$rate_limit_count = get_transient($rate_limit_key);
-
-if ($rate_limit_count && $rate_limit_count >= 5) {
-    wp_send_json_error('Rate limit exceeded.');
-    return;
-}
-
-// Increment counter
-set_transient($rate_limit_key, ($rate_limit_count ? $rate_limit_count + 1 : 1), HOUR_IN_SECONDS);
-```
+Requests over the limit get HTTP 429. Counters are transients keyed by a hash of the IP address. Visitors behind one reverse proxy share a limit unless the server restores the real client address in `REMOTE_ADDR`.
 
 ---
 
@@ -1325,7 +1308,7 @@ add_menu_page(
 
 **Settings save requires permission:**
 ```php
-if (!current_user_can('manage_options') && !current_user_can('edit_posts')) {
+if (!current_user_can('manage_options')) {
     wp_send_json_error('Insufficient permissions');
     return;
 }
@@ -1937,7 +1920,7 @@ Same as Gutenberg block - uses `initializeQuickscanBlocks()`
 **Plugin Settings:**
 ```sql
 option_name: quickscan_enable_logging
-option_value: 1 (boolean)
+option_value: 0 (boolean, off by default; logs contain no personal data)
 
 option_name: quickscan_show_signature
 option_value: 1 (boolean, deprecated - always shown)
@@ -1994,20 +1977,10 @@ option_name: _transient_timeout_quickscan_captcha_uuid123
 option_value: 1704122856 (timestamp)
 ```
 
-**Rate Limits - URL (24 hour expiry):**
+**Rate Limits - IP (10 minutes, or 1 hour for reports):**
 ```sql
-option_name: _transient_quickscan_scanned_today_md5_hash
-option_value: true
-option_name: _transient_timeout_quickscan_scanned_today_md5_hash
-option_value: 1704123456 (timestamp)
-```
-
-**Rate Limits - IP (1 hour expiry):**
-```sql
-option_name: _transient_quickscan_email_rate_md5_hash
-option_value: 3 (request count)
-option_name: _transient_timeout_quickscan_email_rate_md5_hash
-option_value: 1704122856 (timestamp)
+option_name: _transient_quickscan_limit_scan_iphash
+option_value: serialized array (count, reset timestamp)
 ```
 
 ---
@@ -2188,17 +2161,17 @@ if ($http_code === 401) {
 - Uses v2 API for Basic users
 - Uses site admin's v1 API for Pro features
 
-**Credential Management (manage_options OR edit_posts):**
+**Credential Management (manage_options):**
 ```php
 // ajax_save_credentials() - line 1063-1066
-if (!current_user_can('manage_options') && !current_user_can('edit_posts')) {
+if (!current_user_can('manage_options')) {
     wp_send_json_error('Insufficient permissions');
     return;
 }
 ```
 
 **Rationale:**
-- Editors can manage their own Pro credentials
+- Matches the Settings page, which only administrators can open
 - Only affects their personal scans in admin
 - Frontend still uses site admin's credentials
 

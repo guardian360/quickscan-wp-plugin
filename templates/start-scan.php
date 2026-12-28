@@ -177,13 +177,13 @@ jQuery(document).ready(function($) {
                     }
                 } else {
                     var errorMsg = jsonResponse && jsonResponse.data ? jsonResponse.data : 'Unknown error occurred';
-                    $('#scan-progress').html('<p class="error">Error: ' + errorMsg + '</p>');
+                    $('#scan-progress').empty().append($('<p class="error">').text('Error: ' + errorMsg));
                 }
             },
             error: function(xhr, status, error) {
                 console.log('AJAX Error:', xhr, status, error);
                 console.log('Response:', xhr.responseText);
-                $('#scan-progress').html('<p class="error">Scan failed: ' + error + ' (Check browser console for details)</p>');
+                $('#scan-progress').empty().append($('<p class="error">').text('Scan failed: ' + error + ' (Check browser console for details)'));
             },
             complete: function() {
                 $button.prop('disabled', false).val('<?php _e('Start Scan', 'quickscan-connector'); ?>');

@@ -17,13 +17,13 @@ jQuery(document).ready(function($) {
             },
             success: function(response) {
                 if (response.success) {
-                    $result.html('<div class="notice notice-success"><p><strong>Success!</strong> ' + response.data + '</p></div>');
+                    $result.empty().append($('<div class="notice notice-success">').append($('<p>').text(response.data).prepend('<strong>Success!</strong> ')));
                 } else {
-                    $result.html('<div class="notice notice-error"><p><strong>Error:</strong> ' + response.data + '</p></div>');
+                    $result.empty().append($('<div class="notice notice-error">').append($('<p>').text(response.data).prepend('<strong>Error:</strong> ')));
                 }
             },
             error: function(xhr, status, error) {
-                $result.html('<div class="notice notice-error"><p><strong>Connection test failed:</strong> ' + error + '</p></div>');
+                $result.empty().append($('<div class="notice notice-error">').append($('<p>').text(error).prepend('<strong>Connection test failed:</strong> ')));
             },
             complete: function() {
                 $button.prop('disabled', false);

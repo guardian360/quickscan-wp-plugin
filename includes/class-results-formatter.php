@@ -125,7 +125,7 @@ class Quickscan_Results_Formatter {
                         $html .= '<td class="status-' . $status . '">' . ($item['Vulnerable'] ? __('Vulnerable', 'quickscan-connector') : __('Secure', 'quickscan-connector')) . '</td>';
                         $html .= '</tr>';
                         if ($item['Vulnerable'] && !empty($item['Risk'])) {
-                            $html .= '<tr class="risk-row"><td class="sub-label">' . __('Risk', 'quickscan-connector') . '</td><td colspan="2" class="risk-' . strtolower($item['Risk']) . '">' . esc_html($item['Risk']) . '</td></tr>';
+                            $html .= '<tr class="risk-row"><td class="sub-label">' . __('Risk', 'quickscan-connector') . '</td><td colspan="2" class="risk-' . esc_attr(strtolower($item['Risk'])) . '">' . esc_html($item['Risk']) . '</td></tr>';
                         }
                     }
                 }
@@ -163,7 +163,7 @@ class Quickscan_Results_Formatter {
                             $html .= '<tr class="vulnerable">';
                             $html .= '<td class="sub-label">' . esc_html($url) . '</td>';
                             $html .= '<td>' . esc_html($vuln['Issue'] ?? '') . '</td>';
-                            $html .= '<td class="risk-' . strtolower($vuln['Risk'] ?? 'low') . '">' . esc_html($vuln['Risk'] ?? '') . '</td>';
+                            $html .= '<td class="risk-' . esc_attr(strtolower($vuln['Risk'] ?? 'low')) . '">' . esc_html($vuln['Risk'] ?? '') . '</td>';
                             $html .= '</tr>';
                         } else {
                             $html .= '<tr class="secure">';
@@ -223,7 +223,7 @@ class Quickscan_Results_Formatter {
             if ($vulnerable) {
                 $html .= '<td class="status-vulnerable">' . __('Not configured', 'quickscan-connector') . '</td>';
                 $html .= '<td class="issue">' . esc_html($data['Issue'] ?? '') . '</td>';
-                $html .= '<td class="risk-' . strtolower($data['Risk'] ?? 'low') . '">' . esc_html($data['Risk'] ?? '') . '</td>';
+                $html .= '<td class="risk-' . esc_attr(strtolower($data['Risk'] ?? 'low')) . '">' . esc_html($data['Risk'] ?? '') . '</td>';
             } else {
                 $html .= '<td class="status-secure">' . __('Configured', 'quickscan-connector') . '</td>';
                 $html .= '<td colspan="2">' . esc_html($data['Value'] ?? '✓') . '</td>';
@@ -255,7 +255,7 @@ class Quickscan_Results_Formatter {
 
             if ($vulnerable) {
                 $html .= '<td class="issue">' . esc_html($data['Issue'] ?? '') . '</td>';
-                $html .= '<td class="risk-' . strtolower($data['Risk'] ?? 'low') . '">' . esc_html($data['Risk'] ?? '') . '</td>';
+                $html .= '<td class="risk-' . esc_attr(strtolower($data['Risk'] ?? 'low')) . '">' . esc_html($data['Risk'] ?? '') . '</td>';
             } else {
                 $html .= '<td colspan="2" class="status-secure">' . __('Secure', 'quickscan-connector') . '</td>';
             }
@@ -290,7 +290,7 @@ class Quickscan_Results_Formatter {
                 if ($vulnerable) {
                     $html .= '<td class="status-vulnerable">' . __('Not configured', 'quickscan-connector') . '</td>';
                     $html .= '<td class="issue">' . esc_html($flag_data['Issue'] ?? '') . '</td>';
-                    $html .= '<td class="risk-' . strtolower($flag_data['Risk'] ?? 'medium') . '">' . esc_html($flag_data['Risk'] ?? '') . '</td>';
+                    $html .= '<td class="risk-' . esc_attr(strtolower($flag_data['Risk'] ?? 'medium')) . '">' . esc_html($flag_data['Risk'] ?? '') . '</td>';
                 } else {
                     $html .= '<td colspan="3" class="status-secure">' . __('Configured', 'quickscan-connector') . '</td>';
                 }

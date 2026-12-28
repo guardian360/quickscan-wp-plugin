@@ -233,9 +233,9 @@ jQuery(document).ready(function($) {
             nonce: '<?php echo wp_create_nonce('quickscan_nonce'); ?>'
         }, function(response) {
             if (response.success) {
-                $result.html('<div class="notice notice-success"><p>' + response.data + '</p></div>');
+                $result.empty().append($('<div class="notice notice-success">').append($('<p>').text(response.data)));
             } else {
-                $result.html('<div class="notice notice-error"><p>' + response.data + '</p></div>');
+                $result.empty().append($('<div class="notice notice-error">').append($('<p>').text(response.data)));
             }
         }).always(function() {
             $button.prop('disabled', false).text('Test Credentials');
@@ -276,12 +276,12 @@ jQuery(document).ready(function($) {
             nonce: '<?php echo wp_create_nonce('quickscan_nonce'); ?>'
         }, function(response) {
             if (response.success) {
-                $result.html('<div class="notice notice-success"><p>' + response.data + '</p></div>');
+                $result.empty().append($('<div class="notice notice-success">').append($('<p>').text(response.data)));
                 setTimeout(function() {
                     location.reload(); // Refresh to show updated credential status
                 }, 1500);
             } else {
-                $result.html('<div class="notice notice-error"><p>' + response.data + '</p></div>');
+                $result.empty().append($('<div class="notice notice-error">').append($('<p>').text(response.data)));
             }
         });
     });
@@ -300,7 +300,7 @@ jQuery(document).ready(function($) {
                 if (response.success) {
                     location.reload(); // Refresh page
                 } else {
-                    $result.html('<div class="notice notice-error"><p>' + (response.data || 'Failed to clear credentials') + '</p></div>');
+                    $result.empty().append($('<div class="notice notice-error">').append($('<p>').text(response.data || 'Failed to clear credentials')));
                 }
             });
         }

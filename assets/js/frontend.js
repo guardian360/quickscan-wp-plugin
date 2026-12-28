@@ -181,7 +181,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div style="text-align: center; padding: 40px 20px;">
                         <div style="font-size: 64px; margin-bottom: 20px;">✅</div>
                         <h3 style="color: #155724; margin: 0 0 15px 0;">Report Sent Successfully!</h3>
-                        <p style="color: #155724; margin-bottom: 20px; font-size: 16px;">${data.data}</p>
+                        <p style="color: #155724; margin-bottom: 20px; font-size: 16px;">${escapeHtml(data.data)}</p>
 
                         <div style="background: #d4edda; border: 1px solid #c3e6cb; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: left;">
                             <h4 style="color: #155724; margin: 0 0 10px 0; font-size: 14px;">What happens next?</h4>
@@ -211,7 +211,7 @@ document.addEventListener('DOMContentLoaded', function() {
             messageDiv.style.display = 'block';
             messageDiv.style.background = '#f8d7da';
             messageDiv.style.color = '#721c24';
-            messageDiv.innerHTML = '❌ <strong>Error:</strong> ' + error.message;
+            messageDiv.innerHTML = '❌ <strong>Error:</strong> ' + escapeHtml(error.message);
         })
         .finally(() => {
             // Always reset button state regardless of success or error
@@ -553,7 +553,7 @@ document.addEventListener('DOMContentLoaded', function() {
             html += '<h5>Scan Results</h5>';
             html += '<p><strong>URL:</strong> ' + escapeHtml(scanData.Info.URL || '') + '</p>';
             if (scanData.Info.Score !== undefined) {
-                html += '<p><strong>Security Score:</strong> ' + scanData.Info.Score + '/100</p>';
+                html += '<p><strong>Security Score:</strong> ' + escapeHtml(scanData.Info.Score) + '/100</p>';
             }
             html += '<p class="success">✅ Scan completed successfully</p>';
             html += '<p>Click "Email Report" to receive detailed results.</p>';
