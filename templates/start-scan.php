@@ -164,12 +164,12 @@ jQuery(document).ready(function($) {
                                     }
                                 } else {
                                     // Fallback to JSON display
-                                    $('#results-content').html('<details><summary>View Raw JSON Results</summary><pre>' + JSON.stringify(jsonResponse.data, null, 2) + '</pre></details>');
+                                    $('#results-content').empty().append($('<pre>').text(JSON.stringify(jsonResponse.data, null, 2)));
                                 }
                             },
                             error: function() {
                                 // Fallback to JSON display
-                                $('#results-content').html('<details><summary>View Raw JSON Results</summary><pre>' + JSON.stringify(jsonResponse.data, null, 2) + '</pre></details>');
+                                $('#results-content').empty().append($('<pre>').text(JSON.stringify(jsonResponse.data, null, 2)));
                             }
                         });
                     } else {
