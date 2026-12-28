@@ -249,6 +249,10 @@ For support and assistance:
 
 ## Changelog
 
+### Version 1.0.2
+- Security: escape raw scan results in the admin fallback display
+- Security: escape quotes in shortcode, block and widget settings
+
 ### Version 1.0.1
 - Updated Basic vs Pro messaging with accurate feature descriptions
 - Removed password requirement for clearing credentials

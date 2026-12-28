@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.2] - 2026-12-28
+
+### Security
+- escape raw scan results in the admin fallback display
+- escape quotes in shortcode, block and widget settings
+
 ## [1.0.1] - 2024-02-24
 
 ### Bug Fixes

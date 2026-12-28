@@ -1,6 +1,6 @@
 # QuickScan Connector WordPress Plugin - Technical Specification
 
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Author:** Guardian360
 **Last Updated:** 2025-10-02
 

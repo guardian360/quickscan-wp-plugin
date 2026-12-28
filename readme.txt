@@ -4,7 +4,7 @@ Donate link: https://guardian360.eu/quickscan
 Tags: security, scanner, vulnerability, quickscan, website security
 Requires at least: 5.0
 Tested up to: 6.4
-Stable tag: 1.0.0
+Stable tag: 1.0.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -118,6 +118,10 @@ The scanner appearance can be customized through CSS. The Guardian360 signature 
 
 == Changelog ==
 
+= 1.0.2 =
+* Security: escape raw scan results in the admin fallback display
+* Security: escape quotes in shortcode, block and widget settings
+
 = 1.0.0 =
 * Initial release
 * Quickscan API v1 integration
@@ -129,6 +133,9 @@ The scanner appearance can be customized through CSS. The Guardian360 signature 
 * Translation ready with .pot file
 
 == Upgrade Notice ==
+
+= 1.0.2 =
+Security release. Please update as soon as possible.
 
 = 1.0.0 =
 Initial release of the Quickscan Connector plugin.
